@@ -33,6 +33,8 @@ Windows 可双击仓库里的 `安装 Windows.bat`。脚本会生成 `config/mcp
 
 在 MCP 客户端调用 `get_capabilities` 查看本机能力。登录可调用 `open_login_panel`，或运行 `uv run gptch-search --data-dir ./storage auth panel`。浏览器平台需要本机 Chrome，视频取帧需要 FFmpeg。会话和归档存放在本机数据目录。
 
+如果只是想复制 B 站字幕或下载 SRT，可以从 [Bili CC](https://github.com/dyxiguajun/bili-cc-extractor#选择版本) 选本机版或服务端版。
+
 ## 在 MCP 里分两步读
 
 调用 `deep_search` 时为一次任务选一个平台。把 `max_items` 设为 `0` 可先看候选，再用 `content_ids` 指定要采集的结果。用 `get_task` 查看任务状态，任务部分成功时也能用 `fetch_content` 读回已归档的内容。
