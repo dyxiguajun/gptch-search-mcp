@@ -352,6 +352,19 @@ def test_highlighted_and_nested_code_keeps_whitespace_and_document_order():
     assert coverage["status"] == "complete"
 
 
+def test_code_block_preserves_multiple_code_nodes_and_their_line_breaks():
+    source = html(
+        '<article><pre><code class="language-python">def answer():</code><br>'
+        '<code>    value = <span>42</span></code>\n<code>    return value</code>'
+        '<button>copy</button></pre></article>'
+    )
+    records, coverage = article_blocks(source.css("article").first)
+    expected = "def answer():\n    value = 42\n    return value"
+    assert [r["text"] for r in records] == [expected]
+    assert records[0]["language"] == "python"
+    assert coverage["chars_saved"] == len(expected)
+
+
 def test_cli_advertises_and_accepts_new_platform_body_contract():
     from personal_search.cli import parser
 

@@ -64,12 +64,13 @@ def article_blocks(root, limit=120000):
 
     def walk(node):
         if node.tag == "pre":
-            code = node.find(".//code")
-            code = code if code is not None else node
+            codes = node.findall(".//code")
+            code = codes[0] if codes else node
             classes = code.get("class", "") + " " + node.get("class", "")
             match = re.search(r"(?:language-|lang-)([\w+-]+)", classes)
             language = match[1] if match else code.get("lang", "")
-            emit("code", text_of(code), language)
+            # Line-by-line highlighters put breaks between sibling <code> nodes.
+            emit("code", text_of(code if len(codes) == 1 else node), language)
             return
         if node.tag in tags and not node.xpath(".//pre"):
             if node.tag == "table":
