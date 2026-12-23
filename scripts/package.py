@@ -15,7 +15,7 @@ files = [
     if p.is_file()
     and (
         p.suffix in {".md", ".bat", ".command"}
-        or p.name in {"pyproject.toml", "uv.lock", ".python-version", ".gitignore"}
+        or p.name in {"LICENSE", "pyproject.toml", "uv.lock", ".python-version", ".gitignore"}
     )
 ]
 for directory in directories:

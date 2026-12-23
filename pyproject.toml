@@ -8,6 +8,8 @@ version = "0.5.0"
 description = "Local, read-only Chinese community search gateway for MCP clients"
 readme = "README.md"
 requires-python = ">=3.11"
+license = "LicenseRef-MITNC-1.0"
+license-files = ["LICENSE", "LICENSES.md"]
 dependencies = [
   "mcp>=1.20,<2",
   "httpx>=0.28,<0.29",
