@@ -12,14 +12,16 @@
 
 ## 先跑一次搜索
 
-装好 [uv](https://docs.astral.sh/uv/) 后，在仓库根目录运行。安装脚本使用 Python 3.12。
+需要读取技术文章里的代码块时，建议使用 `main` 分支。它修复了部分逐行高亮的代码块只读出第一行的问题。[v0.5.0 的 wheel](https://github.com/dyxiguajun/gptch-search-mcp/releases/tag/v0.5.0) 支持 Python 3.11 及以上，但不包含这项修复。
+
+装好 [uv](https://docs.astral.sh/uv/) 后，在仓库根目录运行。源码安装脚本使用 Python 3.12。
 
 ```sh
 bash scripts/setup.sh
-uv run gptch-search --data-dir ./storage search 'Python asyncio' --platform juejin --depth quick
+uv run gptch-search --data-dir ./storage search "Python asyncio" --platform juejin --depth quick
 ```
 
-Windows 可双击仓库里的 `安装 Windows.bat`。脚本会生成 `config/mcp.local.json` 和 `config/mcp.local.toml`，按客户端需要选择一份 stdio 配置。移动仓库后，在新位置执行 `uv run gptch-search --data-dir ./storage config` 更新路径。
+也可以双击 `安装 Windows.bat` 或 `安装 macOS.command` 代替第一条命令。脚本会生成 `config/mcp.local.json` 和 `config/mcp.local.toml`，按客户端需要选择一份 stdio 配置。移动仓库后，在新位置执行 `uv run gptch-search --data-dir ./storage config` 更新路径。
 
 ## 各平台能读什么
 

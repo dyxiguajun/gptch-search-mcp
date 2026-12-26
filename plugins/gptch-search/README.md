@@ -2,7 +2,7 @@
 
 插件为 Codex 提供本机 stdio 搜索工具和 `private-search-research` Skill。Skill 根据研究目标和 `get_capabilities` 报告选择平台、预算与取证深度。
 
-先完成[项目安装](../../README.md#快速开始)，再从项目根目录运行以下命令。
+先按[项目安装说明](../../README.md#先跑一次搜索)准备源码环境，确认本机已安装 Codex CLI，再从项目根目录运行以下命令。
 
 ```bash
 uv run --frozen python scripts/install_desktop_plugin.py
