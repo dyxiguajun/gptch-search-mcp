@@ -18,9 +18,11 @@
 
 | 想做什么 | MCP 调用 | 返回内容 |
 | --- | --- | --- |
-| 先挑文章 | `deep_search`，设置 `max_items=0` | 候选标题和内容 ID |
-| 跟踪采集 | 用任务 ID 调用 `get_task` | 任务进度和已保存的结果 |
-| 阅读指定内容 | 用任务 ID 和内容 ID 调用 `fetch_content` | 从本地归档分页读取内容 |
+| 提交搜索 | `deep_search`，在 `request` 中设 `max_items=0` | 成功创建后返回 `task_id` 和任务状态 |
+| 查看候选 | 任务有结果后，用搜索任务的 `task_id` 调用 `get_task`，设置 `view="candidates"` | `candidates` 中的标题和 ID |
+| 采集选中内容 | 再次调用 `deep_search`，在 `request` 中指定同一平台和 `content_ids` | 新的采集任务 ID |
+| 查看采集结果 | `get_task`，传入采集任务的 `task_id` 和 `view="items"` | 已保存的内容摘要和 ID |
+| 阅读正文或字幕 | `fetch_content`，传入采集任务的 `task_id`、`content_id` 和 `section` | 指定类型的已归档内容 |
 
 ## 先跑一次搜索
 
@@ -51,7 +53,8 @@ uv run gptch-search --data-dir ./storage search "Python asyncio" --platform juej
 
 ## 在 MCP 里分两步读
 
-调用 `deep_search` 时为一次任务选一个平台。把 `max_items` 设为 `0` 可先看候选，再用 `content_ids` 指定要采集的结果。用 `get_task` 查看任务状态，任务部分成功时也能用 `fetch_content` 读回已归档的内容。
+1. **搜索候选。** `deep_search` 每次只选一个平台。用 `get_task` 查询任务，默认的 `view="summary"` 只返回摘要。要列出候选，请指定 `view="candidates"`。
+2. **采集并阅读。** 新建采集任务时填写 `query`，并沿用上一步的 `platforms`。省略平台时会默认选择哔哩哔哩。把选中的 ID 放进 `content_ids`，省略 `max_items`，让网关按所选内容数量采集。用新任务的 ID 读取结果。`fetch_content` 默认只返回元数据，文章正文用 `section="body"`，视频字幕用 `section="subtitles"`。部分成功的任务也可以读取已归档的条目。
 
 ## 技术栈与源码
 
