@@ -1,14 +1,26 @@
 <h1 align="center">GPTCH Search MCP</h1>
 
-<p align="center">搜索中文社区，挑中结果后再取正文、代码块或字幕。</p>
+<p align="center">先看搜索结果，再按需读取中文社区文章、代码块或视频字幕。</p>
+
+<p align="center">
+  <a href="pyproject.toml"><img src="https://img.shields.io/badge/Python-306998?style=flat&amp;logo=python&amp;logoColor=white" alt="Python"></a>
+  <a href="src/personal_search/server.py"><img src="https://img.shields.io/badge/MCP-3F4662?style=flat&amp;logo=modelcontextprotocol&amp;logoColor=white" alt="MCP"></a>
+  <a href="src/personal_search/storage.py"><img src="https://img.shields.io/badge/SQLite-19567A?style=flat&amp;logo=sqlite&amp;logoColor=white" alt="SQLite"></a>
+  <a href="pyproject.toml"><img src="https://img.shields.io/badge/Playwright-276849?style=flat" alt="Playwright"></a>
+</p>
 
 <p align="center">
   <a href="#先跑一次搜索">命令行试用</a> ·
   <a href="plugins/gptch-search/README.md">Codex 插件</a> ·
-  <a href="docs/validation.md">平台验证记录</a>
+  <a href="docs/validation.md">平台验证记录</a> ·
+  <a href="#技术栈与源码">技术栈与源码</a>
 </p>
 
-例如在掘金搜一组关键词，先看命中标题，再选几篇读正文和代码块。也可以给 MCP 客户端一个请求预算，让它查询任务进度，再从本机 SQLite 归档读回已采集的内容。
+| 想做什么 | MCP 调用 | 返回内容 |
+| --- | --- | --- |
+| 先挑文章 | `deep_search`，设置 `max_items=0` | 候选标题和内容 ID |
+| 跟踪采集 | 用任务 ID 调用 `get_task` | 任务进度和已保存的结果 |
+| 阅读指定内容 | 用任务 ID 和内容 ID 调用 `fetch_content` | 从本地归档分页读取内容 |
 
 ## 先跑一次搜索
 
@@ -40,5 +52,13 @@ uv run gptch-search --data-dir ./storage search "Python asyncio" --platform juej
 ## 在 MCP 里分两步读
 
 调用 `deep_search` 时为一次任务选一个平台。把 `max_items` 设为 `0` 可先看候选，再用 `content_ids` 指定要采集的结果。用 `get_task` 查看任务状态，任务部分成功时也能用 `fetch_content` 读回已归档的内容。
+
+## 技术栈与源码
+
+| 功能 | 实现 |
+| --- | --- |
+| 工具入口 | [MCP 服务](src/personal_search/server.py) 和 [CLI](src/personal_search/cli.py) 提供两种调用方式。 |
+| 任务与存储 | [任务管理](src/personal_search/manager.py) 跟踪采集进度。[SQLite 存储](src/personal_search/storage.py) 保存任务与结果。 |
+| 读取内容 | [分页逻辑](src/personal_search/results.py) 按内容类型整理归档，浏览器和取帧依赖见[平台验证记录](docs/validation.md)。 |
 
 [架构](ARCHITECTURE.md) · [维护指南](MAINTENANCE.md) · [MIT + NO CLAUDE (MITNC-1.0)](LICENSE) · [第三方许可证](LICENSES.md)
