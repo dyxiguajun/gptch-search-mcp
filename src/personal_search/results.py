@@ -102,6 +102,8 @@ def fetch_saved(store, task_id, content_id, section="metadata", offset=0, limit=
         values = component.get(key, [])
         coverage = {k: v for k, v in component.items() if k not in ("comments", "replies")}
     elif section in ("subtitles", "danmaku"):
+        # Count every page for coverage, but only expand rows in the requested window.
+        total = 0
         for page in item["pages"]:
             component = page[section]
             coverage.append(
@@ -110,30 +112,36 @@ def fetch_saved(store, task_id, content_id, section="metadata", offset=0, limit=
                     **{k: v for k, v in component.items() if k not in ("tracks", "danmaku")},
                 }
             )
-            if section == "subtitles":
-                for track in component.get("tracks", []):
-                    values.extend(
-                        {
-                            "page": page["page"],
-                            "cid": page["cid"],
-                            "bvid": item["id"],
-                            "track_id": track.get("id", ""),
-                            "language": track["language"],
-                            **seg,
-                        }
-                        for seg in track["segments"]
+            tracks = component.get("tracks", []) if section == "subtitles" else [None]
+            for track in tracks:
+                rows = track["segments"] if track is not None else component.get("danmaku", [])
+                start = max(0, offset - total)
+                stop = min(len(rows), offset + limit - total)
+                total += len(rows)
+                if start >= stop:
+                    continue
+                fields = {"page": page["page"]}
+                if track is not None:
+                    fields.update(
+                        cid=page["cid"],
+                        bvid=item["id"],
+                        track_id=track.get("id", ""),
+                        language=track["language"],
                     )
-            else:
-                values.extend({"page": page["page"], **row} for row in component.get("danmaku", []))
+                values.extend({**fields, **row} for row in rows[start:stop])
+        return _page_records(result, values, coverage, offset, limit, total=total)
     else:
         raise GatewayError("INVALID_SECTION", "不支持的归档内容类型")
     return _page_records(result, values, coverage, offset, limit)
 
 
-def _page_records(result, values, coverage, offset, limit):
+def _page_records(result, values, coverage, offset, limit, *, total=None):
+    if total is None:
+        total = len(values)
+        values = values[offset : offset + limit]
     records = []
     size = 0
-    for row in values[offset : offset + limit]:
+    for row in values:
         record = dict(row)
         if len(record.get("text", "")) > 16000:
             record["original_text_chars"] = len(record["text"])
@@ -147,10 +155,10 @@ def _page_records(result, values, coverage, offset, limit):
     return {
         **result,
         "coverage": coverage,
-        "total_saved": len(values),
+        "total_saved": total,
         "offset": offset,
         "limit": limit,
-        "has_more": offset + len(records) < len(values),
+        "has_more": offset + len(records) < total,
         "next_offset": offset + len(records),
         "records": records,
     }
