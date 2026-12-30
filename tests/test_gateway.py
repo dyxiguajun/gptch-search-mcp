@@ -527,14 +527,18 @@ async def test_task_timeout_preserves_committed_candidates(env, monkeypatch):
     adapter = factory(request, task["id"])
     search = adapter.search_page
 
+    # Expire the real task deadline during the second page. A fixed 30 ms
+    # wall-clock budget could expire during startup on slow or busy disks.
+    deadline = asyncio.timeout(10)
+
     async def slow_second_page(keyword, page):
         if page == 2:
-            await asyncio.sleep(1)
+            deadline.reschedule(asyncio.get_running_loop().time())
+            await asyncio.sleep(0)
         return await search(keyword, page)
 
     adapter.search_page = slow_second_page
-    actual_timeout = asyncio.timeout
-    monkeypatch.setattr(asyncio, "timeout", lambda seconds: actual_timeout(0.03))
+    monkeypatch.setattr(asyncio, "timeout", lambda seconds: deadline)
     await execute(settings, store, task["id"], adapter_factory=lambda *args: adapter)
     result = store.task(task["id"])
     assert result["status"] == "partial"

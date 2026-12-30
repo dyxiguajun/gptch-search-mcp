@@ -151,7 +151,7 @@ class Store:
         with self.connect() as db:
             db.execute(
                 "INSERT OR REPLACE INTO candidates VALUES (?,?,?)",
-                (task_id, item["id"], json.dumps(scrub(item), ensure_ascii=False)),
+                (task_id, item["id"], json.dumps(scrub(item), ensure_ascii=False, separators=(",", ":"))),
             )
 
     def candidates(self, task_id, offset=0, limit=20):
@@ -164,14 +164,21 @@ class Store:
 
     def save_item(self, task_id, item):
         item = scrub(item)
-        payload = json.dumps(item, ensure_ascii=False)
+        payload = json.dumps(item, ensure_ascii=False, separators=(",", ":"))
         with self.connect() as db:
-            db.execute(
-                "INSERT OR REPLACE INTO items VALUES (?,?,?)", (task_id, item["id"], payload)
+            # FTS5 cannot index our two UNINDEXED identity fields. Avoid scanning
+            # the archive on first insert. The primary key check and both writes
+            # share a single write transaction, including concurrent replacements.
+            values = (task_id, item["id"], payload)
+            inserted = db.execute(
+                "INSERT INTO items VALUES (?,?,?) ON CONFLICT(task_id,content_id) DO NOTHING",
+                values,
             )
-            db.execute(
-                "DELETE FROM archive_fts WHERE content_id=? AND task_id=?", (item["id"], task_id)
-            )
+            if not inserted.rowcount:
+                db.execute("INSERT OR REPLACE INTO items VALUES (?,?,?)", values)
+                db.execute(
+                    "DELETE FROM archive_fts WHERE content_id=? AND task_id=?", (item["id"], task_id)
+                )
             db.execute(
                 "INSERT INTO archive_fts VALUES (?,?,?,?)",
                 (item["id"], task_id, item.get("title", ""), payload),
@@ -208,7 +215,7 @@ class Store:
         with self.connect() as db:
             db.execute(
                 "INSERT OR REPLACE INTO cache VALUES (?,?,?,?)",
-                (key, json.dumps(scrub(value), ensure_ascii=False), now + ttl, now),
+                (key, json.dumps(scrub(value), ensure_ascii=False, separators=(",", ":")), now + ttl, now),
             )
 
     def raw(self, task_id, endpoint, payload):
